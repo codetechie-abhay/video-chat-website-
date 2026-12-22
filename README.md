@@ -2,6 +2,9 @@
 
 A modern **dark glassmorphic multi-user video chat** app built with **Node.js, Express, Socket.IO, and WebRTC** — featuring peer-to-peer HD video calls, screen sharing, local `.webm` recording, Picture-in-Picture self-view, one-click invite links, and live chat.
 
+## Live Demo
+- **Live App (Render):** [https://video-chat-website-6npd.onrender.com/](https://video-chat-website-6npd.onrender.com/)
+
 ![0xA13H4Y Meet Preview](preview.png)
 
 ## Features
