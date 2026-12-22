@@ -1,8 +1,11 @@
 {
-  "name": "livestream-server",
-  "version": "0.0.1",
-  "description": "A conference call implementation using WebRTC, Socket.io and Node.js.",
+  "name": "0xa13h4y-meet",
+  "version": "1.0.0",
+  "description": "Modern WebRTC multi-user video chat, screen share, recording & live chat app using Node.js, Express, and Socket.IO.",
   "main": "src/app.js",
+  "engines": {
+    "node": ">=18.0.0"
+  },
   "dependencies": {
     "express": "^4.17.3",
     "serve-favicon": "^2.5.0",

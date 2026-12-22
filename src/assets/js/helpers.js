@@ -110,60 +110,65 @@ export default {
     getIceServer() {
         return {
             iceServers: [
-                {
-                    urls: ["stun:eu-turn4.xirsys.com"]
-                },
-                {
-                    username: "ml0jh0qMKZKd9P_9C0UIBY2G0nSQMCFBUXGlk6IXDJf8G2uiCymg9WwbEJTMwVeiAAAAAF2__hNSaW5vbGVl",
-                    credential: "4dd454a6-feee-11e9-b185-6adcafebbb45",
-                    urls: [
-                        "turn:eu-turn4.xirsys.com:80?transport=udp",
-                        "turn:eu-turn4.xirsys.com:3478?transport=tcp"
-                    ]
-                }
+                { urls: 'stun:stun.l.google.com:19302' },
+                { urls: 'stun:stun1.l.google.com:19302' },
+                { urls: 'stun:stun2.l.google.com:19302' },
             ]
         };
     },
 
 
+    escapeHtml( str ) {
+        return String( str )
+            .replace( /&/g, '&amp;' )
+            .replace( /</g, '&lt;' )
+            .replace( />/g, '&gt;' )
+            .replace( /"/g, '&quot;' )
+            .replace( /'/g, '&#39;' );
+    },
+
+
+    showToast( msg ) {
+        const toast = document.getElementById( 'toast' );
+        if ( !toast ) return;
+        toast.textContent = msg;
+        toast.classList.add( 'show' );
+        clearTimeout( window._toastTimer );
+        window._toastTimer = setTimeout( () => toast.classList.remove( 'show' ), 2400 );
+    },
+
+
     addChat( data, senderType ) {
         let chatMsgDiv = document.querySelector( '#chat-messages' );
-        let contentAlign = 'justify-content-end';
+        let rowClass = 'local';
         let senderName = 'You';
-        let msgBg = 'bg-white';
 
         if ( senderType === 'remote' ) {
-            contentAlign = 'justify-content-start';
-            senderName = data.sender;
-            msgBg = '';
-
+            rowClass = 'remote';
+            senderName = data.sender || 'Guest';
             this.toggleChatNotificationBadge();
         }
 
         let infoDiv = document.createElement( 'div' );
         infoDiv.className = 'sender-info';
-        infoDiv.innerText = `${ senderName } - ${ moment().format( 'Do MMMM, YYYY h:mm a' ) }`;
+        infoDiv.innerText = `${ senderName } · ${ moment().format( 'h:mm A' ) }`;
 
-        let colDiv = document.createElement( 'div' );
-        colDiv.className = `col-10 card chat-card msg ${ msgBg }`;
-        colDiv.innerHTML = xssFilters.inHTMLData( data.msg ).autoLink( { target: "_blank", rel: "nofollow"});
+        let bubbleDiv = document.createElement( 'div' );
+        bubbleDiv.className = 'msg-bubble';
+        const safeText = this.escapeHtml( data.msg || '' );
+        bubbleDiv.innerHTML = typeof safeText.autoLink === 'function'
+            ? safeText.autoLink( { target: '_blank', rel: 'noopener noreferrer' } )
+            : safeText;
 
         let rowDiv = document.createElement( 'div' );
-        rowDiv.className = `row ${ contentAlign } mb-2`;
+        rowDiv.className = `msg-row ${ rowClass }`;
 
-
-        colDiv.appendChild( infoDiv );
-        rowDiv.appendChild( colDiv );
-
+        bubbleDiv.appendChild( infoDiv );
+        rowDiv.appendChild( bubbleDiv );
         chatMsgDiv.appendChild( rowDiv );
 
-        /**
-         * Move focus to the newly added message but only if:
-         * 1. Page has focus
-         * 2. User has not moved scrollbar upward. This is to prevent moving the scroll position if user is reading previous messages.
-         */
-        if ( this.pageHasFocus ) {
-            rowDiv.scrollIntoView();
+        if ( this.pageHasFocus() ) {
+            rowDiv.scrollIntoView( { behavior: 'smooth', block: 'end' } );
         }
     },
 
@@ -266,25 +271,10 @@ export default {
 
 
     adjustVideoElemSize() {
-        let elem = document.getElementsByClassName( 'card' );
-        let totalRemoteVideosDesktop = elem.length;
-        let newWidth = totalRemoteVideosDesktop <= 2 ? '50%' : (
-            totalRemoteVideosDesktop == 3 ? '33.33%' : (
-                totalRemoteVideosDesktop <= 8 ? '25%' : (
-                    totalRemoteVideosDesktop <= 15 ? '20%' : (
-                        totalRemoteVideosDesktop <= 18 ? '16%' : (
-                            totalRemoteVideosDesktop <= 23 ? '15%' : (
-                                totalRemoteVideosDesktop <= 32 ? '12%' : '10%'
-                            )
-                        )
-                    )
-                )
-            )
-        );
-
-
-        for ( let i = 0; i < totalRemoteVideosDesktop; i++ ) {
-            elem[i].style.width = newWidth;
+        const cards = document.querySelectorAll( '#videos .card' );
+        const hint = document.getElementById( 'waiting-hint' );
+        if ( hint ) {
+            hint.style.display = cards.length > 0 ? 'none' : 'flex';
         }
     },
 

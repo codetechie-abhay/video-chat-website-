@@ -1,26 +1,40 @@
-let express = require('express');
-let app = express();
-let server = require('http').Server(app);
-let io = require('socket.io')(server);
-let stream = require('./ws/stream');
-let path = require('path');
-let favicon = require('serve-favicon');
+const express = require('express');
+const http = require('http');
+const path = require('path');
+const { Server } = require('socket.io');
+const favicon = require('serve-favicon');
+const stream = require('./ws/stream');
 
-// Set the path to your favicon file
-app.use(favicon(path.join(__dirname, './favicon.ico')));
+const app = express();
+const server = http.createServer(app);
+const io = new Server(server, {
+    cors: {
+        origin: '*',
+        methods: ['GET', 'POST'],
+    },
+});
 
-// Serve static files from the 'assets' directory
+const PORT = process.env.PORT || 3000;
+
+// Favicon
+app.use(favicon(path.join(__dirname, 'favicon.ico')));
+
+// Static assets
 app.use('/assets', express.static(path.join(__dirname, 'assets')));
 
-// Serve your index.html file
+// Health check for cloud hosting (Render / Railway / Fly.io)
+app.get('/healthz', (req, res) => {
+    res.status(200).json({ status: 'ok', uptime: Math.round(process.uptime()) });
+});
+
+// Main entry point
 app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'index.html'));
 });
 
-// Handle socket.io connections
+// Socket.IO signaling namespace
 io.of('/stream').on('connection', stream);
 
-// Start the server
-server.listen(3000, () => {
-    console.log('Server is running on port 3000');
+server.listen(PORT, '0.0.0.0', () => {
+    console.log(`0xA13H4Y Meet server running on http://localhost:${PORT}`);
 });

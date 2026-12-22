@@ -1,165 +1,196 @@
 <!DOCTYPE html>
-<html>
-    <head>
-        <title>Video-chatting website👑</title>
-        <!-- Favicon -->
-        <link rel="icon" type="image/x-icon" href="./favicon.ico">
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>0xA13H4Y Meet — Video Chat &amp; Screen Share</title>
+    <link rel="icon" type="image/x-icon" href="./favicon.ico" />
 
-        <meta content="width=device-width, initial-scale=1" name="viewport" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" />
+    <link rel="stylesheet" href="assets/css/app.css" />
 
-        <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.4.1/css/bootstrap.min.css" integrity="sha384-Vkoo8x4CGsO3+Hhxv8T/Q5PaXtkKtu6ug5TOeNV6gBiFeWPGFN9MuhOf23Q9Ifjh" crossorigin="anonymous">
-        <link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.7.2/css/all.css" integrity="sha384-fnmOCqbTlWIlj8LyTjo7mOUStjsKC4pOpQbqyi7RrhN7udi9RwhKkMHpvLbHG9Sr" crossorigin="anonymous">
-        <link rel='stylesheet' href='assets/css/app.css' type="text/css">
+    <script src="/socket.io/socket.io.js"></script>
+    <script type="module" src="assets/js/rtc.js"></script>
+    <script type="module" src="assets/js/events.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/webrtc-adapter/8.2.3/adapter.min.js" crossorigin="anonymous"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.4/moment.min.js" crossorigin="anonymous"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js" crossorigin="anonymous"></script>
+    <script src="assets/js/autolink.js"></script>
+</head>
+<body>
+    <!-- Ambient background glow -->
+    <div class="bg-orb orb-1" aria-hidden="true"></div>
+    <div class="bg-orb orb-2" aria-hidden="true"></div>
 
-        <script src='/socket.io/socket.io.js'></script>
-        <script type="module" src='assets/js/rtc.js'></script>
-        <script type="module" src='assets/js/events.js'></script>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/webrtc-adapter/7.3.0/adapter.min.js" integrity="sha256-2qQheewaqnZlXJ3RJRghVUwD/3fD9HNqxh4C+zvgmF4=" crossorigin="anonymous"></script>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.24.0/moment.min.js"></script>
-        <script src='https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/1.3.8/FileSaver.min.js'></script>
-        <script src='https://cdn.rawgit.com/yahoo/xss-filters/master/dist/xss-filters.js'></script>
-        <script src='assets/js/autolink.js'></script>
-    </head>
-
-    <body>
-        <div class="custom-modal" id='recording-options-modal'>
-            <div class="custom-modal-content">
-                <div class="row text-center">
-                    <div class="col-md-6 mb-2">
-                        <span class="record-option" id='record-video'>Record video</span>
-                    </div>
-                    <div class="col-md-6 mb-2">
-                        <span class="record-option" id='record-screen'>Record screen</span>
-                    </div>
-                </div>
-
-                <div class="row mt-3">
-                    <div class="col-md-12 text-center">
-                        <button class="btn btn-outline-danger" id='closeModal'>Close</button>
-                    </div>
-                </div>
+    <!-- Recording Options Modal -->
+    <div class="custom-modal" id="recording-options-modal" aria-hidden="true">
+        <div class="custom-modal-content glass">
+            <h3 class="modal-title"><i class="fa-solid fa-record-vinyl"></i> Choose what to record</h3>
+            <p class="modal-sub">Recordings are saved locally as <code>.webm</code> — nothing is uploaded to a server.</p>
+            <div class="record-grid">
+                <button type="button" class="record-option" id="record-video">
+                    <i class="fa-solid fa-video"></i>
+                    <span>Record Camera</span>
+                    <small>Local webcam stream</small>
+                </button>
+                <button type="button" class="record-option" id="record-screen">
+                    <i class="fa-solid fa-desktop"></i>
+                    <span>Record Screen</span>
+                    <small>Tab, window, or display</small>
+                </button>
             </div>
+            <button type="button" class="btn-ghost w-full" id="closeModal">Cancel</button>
         </div>
-        
-        <nav class="navbar fixed-top bg-info rounded-0 d-print-none">
-            <div class="text-white">Video Call & Chatting WebPage🤘</div>
-
-            <div class="pull-right room-comm" hidden>
-                <span class="text-white mr-5">
-                    Unique Identifier: <span id='randomNumber'></span>
-                </span>
-
-                <button class="btn btn-sm rounded-0 btn-no-effect" id='toggle-video' title="Hide Video">
-                    <i class="fa fa-video text-white"></i>
-                </button>
-
-                <button class="btn btn-sm rounded-0 btn-no-effect" id='toggle-mute' title="Mute">
-                    <i class="fa fa-microphone-alt text-white"></i>
-                </button>
-
-                <button class="btn btn-sm rounded-0 btn-no-effect" id='share-screen' title="Share screen">
-                    <i class="fa fa-desktop text-white"></i>
-                </button>
-
-                <button class="btn btn-sm rounded-0 btn-no-effect" id='record' title="Record">
-                    <i class="fa fa-dot-circle text-white"></i>
-                </button>
-
-                <button class="btn btn-sm text-white pull-right btn-no-effect" id='toggle-chat-pane'>
-                    <i class="fa fa-comment"></i> <span class="badge badge-danger very-small font-weight-lighter" id='new-chat-notification' hidden>New</span>
-                </button>
-
-                <button class="btn btn-sm rounded-0 btn-no-effect text-white">
-                    <a href="/" class="text-white text-decoration-none"><i class="fa fa-sign-out-alt text-white" title="Leave"></i></a>
-                </button>
-            </div>
-        </nav>
-
-        <div class="container-fluid" id='room-create' hidden>
-            <div class="row">
-                <div class="col-12 h2 mt-5 text-center">Create Room</div>
-            </div>
-            
-            <div class="row mt-2">
-                <div class="col-12 text-center">
-                    <span class="form-text small text-danger" id='err-msg'></span>
-                </div>
-
-                <div class="col-12 col-md-4 offset-md-4 mb-3">
-                    <label for="room-name">Room Name 🫶</label>
-                    <input type="text" id='room-name' class="form-control rounded-0" placeholder="Room Name">
-                </div>
-
-                <div class="col-12 col-md-4 offset-md-4 mb-3">
-                    <label for="your-name">Your Name</label>
-                    <input type="text" id='your-name' class="form-control rounded-0" placeholder="Your Name">
-                </div>
-
-                <div class="col-12 col-md-4 offset-md-4 mb-3">
-                    <button id='create-room' class="btn btn-block rounded-0 btn-info">Create Room</button>
-                </div>
-
-                <div class="col-12 col-md-4 offset-md-4 mb-3" id='room-created'></div>
-            </div>
-        </div>
-
-        <div class="container-fluid" id='username-set' hidden>
-            <div class="row">
-                <div class="col-12 h4 mt-5 text-center">Your Name</div>
-            </div>
-            
-            <div class="row mt-2">
-                <div class="col-12 text-center">
-                    <span class="form-text small text-danger" id='err-msg-username'></span>
-                </div>
-
-                <div class="col-12 col-md-4 offset-md-4 mb-3">
-                    <label for="username">Your Name</label>
-                    <input type="text" id='username' class="form-control rounded-0" placeholder="Your Name">
-                </div>
-
-                <div class="col-12 col-md-4 offset-md-4 mb-3">
-                    <button id='enter-room' class="btn btn-block rounded-0 btn-info">Enter Room</button>
-                </div>
-            </div>
-        </div>
-        
-        <div class="container-fluid room-comm" hidden>
-            <div class="row">
-                <video class="local-video mirror-mode" id='local' volume='0' autoplay muted></video>
-            </div>
-            
-            <div class="row">
-                <div class="col-md-12 main" id='main-section'>                    
-                    <div class="row mt-2 mb-2" id='videos'></div>
-                </div>
-
-                <div class="col-md-3 chat-col d-print-none mb-2 bg-info" id='chat-pane' hidden>
-                    <div class="row">
-                        <div class="col-12 text-center h2 mb-3">CHAT</div>
-                    </div>
-
-                    <div id='chat-messages'></div>
-
-                    <form>
-                        <div class="input-group mb-3" >
-                            <textarea  id="chat-input" class="form-control rounded-0 chat-box border-info" rows='3' placeholder="Type here..."></textarea>
-                            <div class="input-group-append" id='chat-input-btn'>
-                                <button type="button" class="btn btn-dark rounded-0 border-info btn-no-effect">Send</button>
-                            </div>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        </div>
-
-        <!-- Footer -->
-        <!-- Footer -->
-<footer class="footer fixed-bottom py-3 bg-light">
-    <div class="container text-center">
-        <span class="text-muted">Created by <a href="https://abhaynautiyaldev.netlify.app" target="_blank">abhaynautiyal.dev</a></span>
     </div>
-</footer>
 
-    </body>
+    <!-- Top Navigation Bar -->
+    <header class="topbar glass-nav d-print-none">
+        <a href="/" class="brand">
+            <span class="brand-icon"><i class="fa-solid fa-video"></i></span>
+            <span class="brand-text">0xA13H4Y <span>Meet</span></span>
+        </a>
+
+        <div class="topbar-right room-comm" hidden>
+            <span class="status-pill">
+                <span class="live-dot"></span>
+                ID: <strong id="randomNumber"></strong>
+            </span>
+            <button type="button" class="pill-btn" id="copy-room-link" title="Copy room invite link">
+                <i class="fa-solid fa-link"></i> <span>Copy Link</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Landing: Create Room -->
+    <main class="auth-wrap" id="room-create" hidden>
+        <div class="auth-card glass">
+            <span class="eyebrow"><span class="live-dot"></span> Peer-to-Peer WebRTC · End-to-End Direct</span>
+            <h1>Start a crystal-clear video room in seconds</h1>
+            <p class="lead">HD video calls, screen sharing, local recording, and live chat — no sign-up required.</p>
+
+            <div class="err-box" id="err-msg"></div>
+
+            <div class="field">
+                <label for="room-name">Room Name</label>
+                <div class="input-wrap">
+                    <i class="fa-solid fa-hashtag"></i>
+                    <input type="text" id="room-name" placeholder="e.g. robotics-standup" autocomplete="off" />
+                </div>
+            </div>
+
+            <div class="field">
+                <label for="your-name">Your Display Name</label>
+                <div class="input-wrap">
+                    <i class="fa-solid fa-user"></i>
+                    <input type="text" id="your-name" placeholder="e.g. Abhay" autocomplete="off" />
+                </div>
+            </div>
+
+            <button type="button" id="create-room" class="btn-primary w-full">
+                <i class="fa-solid fa-plus"></i> Create Room
+            </button>
+
+            <div id="room-created" class="room-created"></div>
+
+            <div class="feature-row">
+                <span><i class="fa-solid fa-shield-halved"></i> Direct P2P</span>
+                <span><i class="fa-solid fa-desktop"></i> Screen Share</span>
+                <span><i class="fa-solid fa-comments"></i> Live Chat</span>
+                <span><i class="fa-solid fa-record-vinyl"></i> WebM Record</span>
+            </div>
+        </div>
+    </main>
+
+    <!-- Join Existing Room: Enter Name -->
+    <main class="auth-wrap" id="username-set" hidden>
+        <div class="auth-card glass">
+            <span class="eyebrow"><span class="live-dot"></span> You've been invited to a room</span>
+            <h1>Join the conversation</h1>
+            <p class="lead">Enter the name other participants will see during the call.</p>
+
+            <div class="err-box" id="err-msg-username"></div>
+
+            <div class="field">
+                <label for="username">Your Display Name</label>
+                <div class="input-wrap">
+                    <i class="fa-solid fa-user"></i>
+                    <input type="text" id="username" placeholder="e.g. Abhay" autocomplete="off" />
+                </div>
+            </div>
+
+            <button type="button" id="enter-room" class="btn-primary w-full">
+                <i class="fa-solid fa-right-to-bracket"></i> Join Room
+            </button>
+        </div>
+    </main>
+
+    <!-- Active Call Stage -->
+    <div class="call-shell room-comm" hidden>
+        <div class="main" id="main-section">
+            <div class="videos-grid" id="videos">
+                <div class="empty-stage" id="waiting-hint">
+                    <i class="fa-solid fa-user-group"></i>
+                    <p>Waiting for others to join…</p>
+                    <small>Share the room link using <strong>Copy Link</strong> above.</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Local Self-View (Click for Picture-in-Picture) -->
+        <div class="local-wrap">
+            <video class="local-video mirror-mode" id="local" volume="0" autoplay muted playsinline title="Click for Picture-in-Picture"></video>
+            <span class="local-tag">You · PiP</span>
+        </div>
+
+        <!-- Slide-Over Chat Drawer -->
+        <aside class="chat-col glass d-print-none" id="chat-pane" hidden>
+            <div class="chat-header">
+                <h3><i class="fa-solid fa-comments"></i> Room Chat</h3>
+                <button type="button" class="icon-mini" id="close-chat-btn" title="Close chat">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="chat-messages"></div>
+            <div class="chat-composer">
+                <textarea id="chat-input" class="chat-box" rows="2" placeholder="Message the room… (Enter to send)"></textarea>
+                <button type="button" id="chat-input-btn" class="send-btn" title="Send message">
+                    <i class="fa-solid fa-paper-plane"></i>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Floating Bottom Control Dock -->
+        <nav class="control-dock glass d-print-none" aria-label="Call controls">
+            <button type="button" class="dock-btn btn-no-effect" id="toggle-video" title="Toggle Camera">
+                <i class="fa fa-video text-white"></i>
+            </button>
+            <button type="button" class="dock-btn btn-no-effect" id="toggle-mute" title="Toggle Microphone">
+                <i class="fa fa-microphone-alt text-white"></i>
+            </button>
+            <button type="button" class="dock-btn btn-no-effect" id="share-screen" title="Share Screen">
+                <i class="fa fa-desktop text-white"></i>
+            </button>
+            <button type="button" class="dock-btn btn-no-effect" id="record" title="Record">
+                <i class="fa fa-dot-circle text-white"></i>
+            </button>
+            <button type="button" class="dock-btn btn-no-effect chat-toggle" id="toggle-chat-pane" title="Toggle Chat">
+                <i class="fa fa-comment text-white"></i>
+                <span class="chat-badge" id="new-chat-notification" hidden>New</span>
+            </button>
+            <a href="/" class="dock-btn dock-leave" title="Leave Call">
+                <i class="fa-solid fa-phone-slash"></i>
+            </a>
+        </nav>
+    </div>
+
+    <!-- Footer -->
+    <footer class="site-footer d-print-none">
+        <span>Made with ❤️ by <strong>Abhay Nautiyal</strong> (<code>0xA13H4Y</code>) · <a href="https://github.com/codetechie-abhay" target="_blank" rel="noopener">GitHub</a> · <a href="https://github.com/codetechie-abhay/0xA13H4Y-Portfolio-Website" target="_blank" rel="noopener">Portfolio</a></span>
+    </footer>
+
+    <div class="toast" id="toast"></div>
+</body>
 </html>
